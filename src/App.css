@@ -1,0 +1,288 @@
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: "Plus Jakarta Sans", sans-serif;
+  background: #f8f8ff;
+  color: #111827;
+}
+
+.app {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* NAVBAR */
+
+.navbar {
+  height: 86px;
+  padding: 0 11%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #fafaff;
+  border-bottom: 1px solid #eeeef7;
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #7200e8;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.logo-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 7px;
+  background: #f0e5ff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #8b20ed;
+}
+
+.navbar nav {
+  display: flex;
+  gap: 34px;
+}
+
+.navbar nav a {
+  font-size: 13px;
+  color: #454052;
+  cursor: pointer;
+  padding: 30px 0;
+}
+
+.navbar nav .active {
+  color: #7200e8;
+  border-bottom: 2px solid #7200e8;
+}
+
+.nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+  border: none;
+}
+
+.login-btn {
+  background: transparent;
+  color: #403b4d;
+  font-size: 14px;
+}
+
+.primary-btn {
+  background: #9434e8;
+  color: white;
+  padding: 12px 24px;
+  border-radius: 7px;
+  font-weight: 600;
+  box-shadow: 0 4px 12px rgba(148, 52, 232, 0.18);
+}
+
+.primary-btn:hover {
+  background: #8123d5;
+}
+
+/* HERO */
+
+.hero {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 80px;
+  padding: 100px 11%;
+  min-height: 650px;
+}
+
+.hero-content {
+  max-width: 590px;
+}
+
+.hero-content h1 {
+  font-size: 48px;
+  line-height: 1.08;
+  letter-spacing: -2px;
+  font-weight: 700;
+}
+
+.hero-content h1 span {
+  color: #7d00df;
+}
+
+.hero-content p {
+  margin-top: 28px;
+  max-width: 560px;
+  font-size: 17px;
+  line-height: 1.65;
+  color: #514b62;
+}
+
+.hero-buttons {
+  display: flex;
+  gap: 16px;
+  margin-top: 34px;
+}
+
+.hero-buttons .primary-btn {
+  padding: 13px 28px;
+}
+
+.outline-btn {
+  padding: 12px 28px;
+  border: 1px solid #cfc8da;
+  background: white;
+  border-radius: 7px;
+  color: #272331;
+  font-weight: 500;
+}
+
+/* RESUME CARD */
+
+.resume-card {
+  position: relative;
+  width: 610px;
+  height: 470px;
+  background: white;
+  border: 1px solid #d9cee3;
+  border-radius: 13px;
+  padding: 25px;
+  box-shadow: 0 8px 25px rgba(50, 20, 70, 0.08);
+}
+
+.match-badge {
+  position: absolute;
+  right: 25px;
+  top: 23px;
+  background: #f5e5ff;
+  color: #8a00df;
+  padding: 7px 14px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.resume-line {
+  height: 12px;
+  background: #dce6fa;
+  margin-bottom: 9px;
+  border-radius: 2px;
+}
+
+.resume-line.short {
+  width: 140px;
+}
+
+.resume-line.medium {
+  width: 205px;
+}
+
+.resume-line.long {
+  width: 100%;
+}
+
+.resume-card > .short:first-child {
+  margin-top: 5px;
+}
+
+.divider {
+  height: 1px;
+  background: #e3e3ee;
+  margin: 25px 0;
+}
+
+.skill-gap {
+  margin-top: 25px;
+  height: 35px;
+  background: #fdeaf4;
+  border-left: 2px solid #e90070;
+  color: #b3005b;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  font-size: 11px;
+}
+
+.resume-bottom {
+  position: absolute;
+  right: 25px;
+  bottom: 20px;
+  display: flex;
+  gap: 8px;
+}
+
+.resume-bottom span {
+  border: 1px solid #cfc8da;
+  border-radius: 6px;
+  padding: 5px 10px;
+  font-size: 11px;
+  color: #22203a;
+}
+
+/* FOOTER */
+
+footer {
+  height: 70px;
+  padding: 0 11%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #777184;
+  font-size: 11px;
+  background: #edf2ff;
+}
+
+footer strong {
+  font-size: 14px;
+  color: #4b5264;
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 1000px) {
+
+  .navbar {
+    padding: 0 5%;
+  }
+
+  .navbar nav {
+    display: none;
+  }
+
+  .hero {
+    flex-direction: column;
+    padding: 70px 5%;
+  }
+
+  .hero-content {
+    max-width: 700px;
+  }
+
+  .resume-card {
+    width: 100%;
+    max-width: 610px;
+  }
+
+  footer {
+    padding: 0 5%;
+  }
+}
