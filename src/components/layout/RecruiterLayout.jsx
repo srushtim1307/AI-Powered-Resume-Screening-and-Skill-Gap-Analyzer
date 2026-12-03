@@ -1,9 +1,37 @@
 import React from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import NotificationBell from '../NotificationBell';
+import { isReadOnlyDemoUser } from '../../config';
 
 export default function RecruiterLayout() {
   const location = useLocation();
   const navigate = useNavigate();
+  const isReadOnlyDemo = isReadOnlyDemoUser();
+
+  const handleLogout = () => {
+    sessionStorage.clear();
+    localStorage.clear();
+    navigate('/login');
+  };
+
+  const user = (() => {
+    try {
+      return JSON.parse(sessionStorage.getItem("resumeai_user") || "null");
+    } catch {
+      return null;
+    }
+  })();
+
+  const fullName = user?.full_name || "Recruiter";
+  const userEmail = user?.email || "";
+
+  const initials = fullName
+    .split(" ")
+    .filter(Boolean)
+    .map((part) => part[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase() || "RC";
 
   const getPageTitle = () => {
     const path = location.pathname;
@@ -12,14 +40,18 @@ export default function RecruiterLayout() {
     if (path.includes('/recruiter/jobs/new')) return 'Create New Job';
     if (path.includes('/recruiter/jobs')) return 'Job Postings';
     if (path.includes('/recruiter/shortlisted')) return 'Shortlisted Candidates';
+    if (path.includes('/recruiter/messages')) return 'Candidate Messaging';
+    if (path.includes('/recruiter/profile')) return 'Company & Contact Profile';
     return 'Recruiter Dashboard';
   };
 
   const navItems = [
+    { label: 'Dashboard Overview', path: '/recruiter/dashboard', icon: 'dashboard' },
     { label: 'Job Postings', path: '/recruiter/jobs', icon: 'work' },
     { label: 'Candidate Screening', path: '/recruiter/screening', icon: 'fact_check' },
     { label: 'Shortlisted', path: '/recruiter/shortlisted', icon: 'star_rate' },
-    { label: 'Dashboard Overview', path: '/recruiter/dashboard', icon: 'dashboard' },
+    { label: 'Messages', path: '/recruiter/messages', icon: 'chat' },
+    { label: 'Company Profile', path: '/recruiter/profile', icon: 'business' },
   ];
 
   return (
@@ -36,15 +68,17 @@ export default function RecruiterLayout() {
 
         <button
           onClick={() => navigate('/recruiter/jobs/new')}
-          className="bg-primary-container text-on-primary-container hover:bg-primary-container/90 transition-colors duration-200 rounded-lg px-4 py-3 flex items-center justify-center gap-2 font-label-md text-label-md font-bold mb-4 shadow-sm"
+          disabled={isReadOnlyDemo}
+          title={isReadOnlyDemo ? "Creating jobs is disabled in read-only demo mode" : "Create New Job"}
+          className="bg-primary-container text-on-primary-container hover:bg-primary-container/90 transition-colors duration-200 rounded-lg px-4 py-3 flex items-center justify-center gap-2 font-label-md text-label-md font-bold mb-4 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
         >
           <span className="material-symbols-outlined">add</span>
-          Create New Job
+          {isReadOnlyDemo ? 'Demo (Read-Only)' : 'Create New Job'}
         </button>
 
         <div className="flex-grow flex flex-col gap-1">
           {navItems.map((item) => {
-            const isActive = location.pathname === item.path || (item.path === '/recruiter/jobs' && location.pathname === '/recruiter/jobs');
+            const isActive = location.pathname === item.path || (item.path === '/recruiter/jobs' && location.pathname.startsWith('/recruiter/jobs'));
             return (
               <Link
                 key={item.path}
@@ -69,22 +103,26 @@ export default function RecruiterLayout() {
 
         {/* Bottom Profile Area */}
         <div className="mt-auto flex flex-col gap-2 border-t border-outline-variant pt-3">
-          <Link
-            to="/applicant/dashboard"
-            className="flex items-center gap-3 px-4 py-2 rounded-lg text-primary font-medium hover:bg-primary-container/10 transition-colors duration-200 text-sm"
-          >
-            <span className="material-symbols-outlined text-[20px]">person</span>
-            <span>Switch to Applicant</span>
-          </Link>
           <div className="flex items-center gap-3 px-3 py-2.5 rounded-xl bg-surface-container-low border border-outline-variant/50">
-            <div className="w-8 h-8 rounded-full bg-secondary-fixed flex items-center justify-center text-on-secondary-fixed font-bold text-xs shrink-0">
-              SK
+            <div className="w-8 h-8 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold text-xs shrink-0">
+              {initials}
             </div>
-            <div className="flex flex-col overflow-hidden">
-              <span className="font-label-md text-[13px] font-semibold text-on-surface truncate">Sarah Kaplan</span>
-              <span className="font-label-sm text-[11px] text-on-surface-variant truncate">Lead Tech Recruiter</span>
+            <div className="flex flex-col overflow-hidden flex-1">
+              <span className="font-label-md text-[13px] font-semibold text-on-surface truncate" title={fullName}>
+                {fullName}
+              </span>
+              <span className="font-label-sm text-[11px] text-on-surface-variant truncate">
+                Recruiter
+              </span>
             </div>
           </div>
+          <button
+            onClick={handleLogout}
+            className="flex items-center gap-2 px-3 py-2 rounded-lg text-outline hover:text-error hover:bg-error/5 transition-colors text-xs font-medium w-full text-left"
+          >
+            <span className="material-symbols-outlined text-[18px]">logout</span>
+            <span>Sign Out</span>
+          </button>
         </div>
       </nav>
 
@@ -99,25 +137,20 @@ export default function RecruiterLayout() {
                 ResumeAI
               </Link>
             </div>
-            <div className="relative hidden md:block">
-              <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline text-sm">search</span>
-              <input
-                className="pl-9 pr-4 py-1.5 bg-surface-container-lowest border border-outline-variant rounded-full text-label-md font-label-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent w-64 transition-all text-sm"
-                placeholder="Search candidates, jobs..."
-                type="text"
-              />
+            <div className="text-lg font-bold text-on-surface hidden md:block">
+              {getPageTitle()}
             </div>
           </div>
 
           <div className="flex items-center gap-3">
-            <button className="p-2 text-on-surface-variant hover:bg-surface-container rounded-full transition-all">
-              <span className="material-symbols-outlined text-[20px]">notifications</span>
-            </button>
-            <button className="p-2 text-on-surface-variant hover:bg-surface-container rounded-full transition-all">
-              <span className="material-symbols-outlined text-[20px]">settings</span>
-            </button>
-            <div className="h-8 w-8 rounded-full bg-secondary-fixed flex items-center justify-center text-on-secondary-fixed font-label-md font-bold text-xs">
-              SK
+            <NotificationBell />
+            <div className="flex items-center gap-2">
+              <div className="h-8 w-8 rounded-full bg-primary/10 text-primary flex items-center justify-center font-label-md font-bold text-xs">
+                {initials}
+              </div>
+              <span className="font-label-sm text-xs text-on-surface-variant font-medium hidden sm:inline">
+                {fullName}
+              </span>
             </div>
           </div>
         </header>
@@ -131,7 +164,7 @@ export default function RecruiterLayout() {
                 key={item.path}
                 to={item.path}
                 className={`px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap ${
-                  isActive ? 'bg-primary-container text-white' : 'bg-surface-container-low text-on-surface-variant'
+                  isActive ? 'bg-primary text-white' : 'bg-surface-container-low text-on-surface-variant'
                 }`}
               >
                 {item.label}
@@ -142,6 +175,14 @@ export default function RecruiterLayout() {
 
         {/* Child Views */}
         <div className="flex-1">
+          {isReadOnlyDemo && (
+            <div className="mx-margin-mobile md:mx-margin-desktop mt-4 mb-1 rounded-xl border border-primary/25 bg-primary-container/10 px-4 py-2.5 text-xs text-on-surface-variant flex items-center gap-2">
+              <span className="material-symbols-outlined text-primary text-[18px]">visibility</span>
+              <span>
+                <strong className="text-primary">Read-Only Portfolio Demo:</strong> Viewing fictional sample data. Creating, editing, or deleting shared recruiter records is disabled (AI screening preview remains enabled).
+              </span>
+            </div>
+          )}
           <Outlet />
         </div>
       </div>

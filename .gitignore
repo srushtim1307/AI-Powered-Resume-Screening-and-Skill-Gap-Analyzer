@@ -7,16 +7,67 @@ yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 
-node_modules
-dist
-dist-ssr
+# Node & Frontend build
+node_modules/
+dist/
+dist-ssr/
 *.local
 
-# Editor directories and files
+# Python environments & caches
+.venv/
+venv/
+env/
+ENV/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Environment & Secrets (keep example templates)
+.env
+.env.*
+!.env.example
+backend/.env
+backend/.env.*
+!backend/.env.example
+
+# Local databases & dumps
+*.db
+*.sqlite
+*.sqlite3
+*.sql
+*.dump
+*.bak
+
+# Personal documents, datasets & training artifacts
+*.docx
+*.doc
+*.pdf
+*.csv
+Data/
+Resumes/
+DataCleaning.ipynb
+*.joblib
+models/*.joblib
+
+# Non-deployable local scripts & archives
+_archived_non_deploy/
+resumeai_backup/
+scratch/
+stitch_resumeai_saas_interface/
+create_tables.py
+deduplicate.py
+extract_resumes.py
+inventory.py
+label_candidates.py
+/jwt.py
+
+# Editor & OS files
 .vscode/*
 !.vscode/extensions.json
-.idea
+.idea/
 .DS_Store
+Thumbs.db
 *.suo
 *.ntvs*
 *.njsproj

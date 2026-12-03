@@ -1,21 +1,107 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { API_URL, getFriendlyApiError } from '../../config';
 
 export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const navigate = useNavigate();
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [success, setSuccess] = useState('');
+  const [demoMode, setDemoMode] = useState(false);
 
-  const handleLogin = (e) => {
-    e.preventDefault();
-    // For demo purposes, route to applicant dashboard or recruiter dashboard based on email or default
-    if (email.toLowerCase().includes('recruiter')) {
+  useEffect(() => {
+    fetch(`${API_URL}/auth/demo-config`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data?.demo_mode) setDemoMode(true);
+      })
+      .catch(() => {});
+  }, []);
+
+
+const handleLogin = async (e) => {
+  e.preventDefault();
+
+  setError('');
+  setSuccess('');
+  setLoading(true);
+
+  try {
+    // Login API expects form data, not JSON
+    const formData = new URLSearchParams();
+    formData.append('username', email.trim().toLowerCase());
+    formData.append('password', password);
+
+    const response = await fetch(
+      `${API_URL}/auth/login`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded',
+        },
+        body: formData,
+      }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      if (response.status === 401) {
+        throw new Error(data.detail || 'Invalid email or password.');
+      }
+      if (response.status === 409) {
+        throw new Error(data.detail || 'Account conflict. Please try again.');
+      }
+      if (response.status >= 500) {
+        throw new Error('Server error. Please try again later.');
+      }
+      throw new Error(data.detail || 'Invalid email or password.');
+    }
+
+    // Clear any stale user or resume data from previous sessions
+    sessionStorage.clear();
+    localStorage.clear();
+
+    // Store JWT token for this browser session
+    sessionStorage.setItem('access_token', data.access_token);
+
+    // Verify the logged-in user with the backend
+    const userResponse = await fetch(
+      `${API_URL}/auth/me`,
+      {
+        headers: {
+          Authorization: `Bearer ${data.access_token}`,
+        },
+      }
+    );
+
+    const user = await userResponse.json();
+
+    if (!userResponse.ok) {
+      throw new Error('Unable to verify user account.');
+    }
+    sessionStorage.setItem('resumeai_user', JSON.stringify(user));
+
+    setSuccess('Login successful! Redirecting...');
+
+    // Navigate using the actual backend role
+    if (user.role === 'recruiter') {
       navigate('/recruiter/dashboard');
     } else {
       navigate('/applicant/dashboard');
     }
-  };
+
+  } catch (err) {
+    sessionStorage.removeItem('access_token');
+    setError(getFriendlyApiError(err, 'Unable to connect to server.'));
+  } finally {
+    setLoading(false);
+  }
+};
+
 
   return (
     <div className="bg-background text-on-background min-h-screen flex antialiased">
@@ -26,7 +112,7 @@ export default function LoginPage() {
             <img
               alt="ResumeAI Logo"
               className="h-8 w-auto"
-              src="https://lh3.googleusercontent.com/aida-public/AB6AXuAtk_EDv3G1XTyJu8Z1LlzAZ7idUVJbLMK-spt3j326PadOu6Myz8GVtzcKrqhDb2XTZgC__9P0ZBuGpCfThzkXl9I5JAO3T__upRrSDD6I8DCMXVHat7dhHAMammdxocPkvuL9KZo45PO_D2AmWmx_PwKmLMn8wy0lafD-YTMfGg8zub2H-efhU88tqwVLXBrlquzoMWiR7Y5VlXqoSViPjb5V_cY5b9JdH5_sawOFulXZ6fTTra06ww"
+              src="/resumeai-logo.svg"
             />
           </Link>
         </div>
@@ -92,7 +178,7 @@ export default function LoginPage() {
               <img
                 alt="ResumeAI Logo"
                 className="h-8 w-auto"
-                src="https://lh3.googleusercontent.com/aida-public/AB6AXuAtk_EDv3G1XTyJu8Z1LlzAZ7idUVJbLMK-spt3j326PadOu6Myz8GVtzcKrqhDb2XTZgC__9P0ZBuGpCfThzkXl9I5JAO3T__upRrSDD6I8DCMXVHat7dhHAMammdxocPkvuL9KZo45PO_D2AmWmx_PwKmLMn8wy0lafD-YTMfGg8zub2H-efhU88tqwVLXBrlquzoMWiR7Y5VlXqoSViPjb5V_cY5b9JdH5_sawOFulXZ6fTTra06ww"
+                src="/resumeai-logo.svg"
               />
             </Link>
           </div>
@@ -101,6 +187,26 @@ export default function LoginPage() {
             <h1 className="font-headline-lg-mobile lg:font-headline-lg text-headline-lg-mobile lg:text-headline-lg text-on-surface mb-2">Welcome back</h1>
             <p className="font-body-md text-body-md text-on-surface-variant">Log in to continue to ResumeAI.</p>
           </div>
+
+          {demoMode && (
+            <div className="mb-4 p-3 rounded-lg bg-primary-container/10 border border-primary/20 text-xs text-on-surface-variant">
+              <strong className="text-primary">Public Portfolio Demo:</strong> Please use fictional sample resumes and do not upload sensitive personal information.
+            </div>
+          )}
+
+          {error && (
+  <div className="mb-4 p-3 rounded-md bg-red-100 text-red-700">
+    {error}
+  </div>
+)}
+
+{success && (
+  <div className="mb-4 p-3 rounded-md bg-green-100 text-green-700">
+    {success}
+  </div>
+)}
+
+
 
           <form onSubmit={handleLogin} className="flex flex-col gap-6">
             {/* Email Field */}
@@ -156,11 +262,12 @@ export default function LoginPage() {
 
             {/* Submit Button */}
             <button
-              className="w-full bg-primary-container text-on-primary py-3 px-4 rounded-md font-label-md text-label-md font-semibold hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 focus:ring-offset-surface transition-all"
-              type="submit"
-            >
-              Log In
-            </button>
+  className="w-full bg-primary-container text-on-primary py-3 px-4 rounded-md font-label-md text-label-md font-semibold hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 focus:ring-offset-surface transition-all"
+  type="submit"
+  disabled={loading}
+>
+  {loading ? 'Logging in...' : 'Log In'}
+</button>
           </form>
 
           {/* Divider */}
@@ -174,7 +281,7 @@ export default function LoginPage() {
           <button
             className="w-full flex items-center justify-center gap-3 bg-surface border border-outline-variant text-on-surface py-3 px-4 rounded-md font-label-md text-label-md hover:bg-surface-container-low transition-colors focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 focus:ring-offset-surface"
             type="button"
-            onClick={() => navigate('/applicant/dashboard')}
+            onClick={() => setError('Google Sign-In is not configured for this demo environment. Please log in with your email and password.')}
           >
             <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
               <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"></path>

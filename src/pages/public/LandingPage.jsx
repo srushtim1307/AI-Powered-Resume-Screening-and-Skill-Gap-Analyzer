@@ -11,7 +11,7 @@ export default function LandingPage() {
             <img
               alt="ResumeAI Logo"
               className="w-8 h-8 rounded-md object-contain"
-              src="https://lh3.googleusercontent.com/aida-public/AB6AXuAtk_EDv3G1XTyJu8Z1LlzAZ7idUVJbLMK-spt3j326PadOu6Myz8GVtzcKrqhDb2XTZgC__9P0ZBuGpCfThzkXl9I5JAO3T__upRrSDD6I8DCMXVHat7dhHAMammdxocPkvuL9KZo45PO_D2AmWmx_PwKmLMn8wy0lafD-YTMfGg8zub2H-efhU88tqwVLXBrlquzoMWiR7Y5VlXqoSViPjb5V_cY5b9JdH5_sawOFulXZ6fTTra06ww"
+              src="/resumeai-logo.svg"
             />
             <span className="font-headline-md text-headline-md font-bold text-primary">ResumeAI</span>
           </div>
@@ -223,8 +223,8 @@ export default function LandingPage() {
           <div className="flex items-center gap-sm">
             <img
               alt="ResumeAI Logo"
-              className="w-6 h-6 rounded-md object-contain grayscale opacity-70"
-              src="https://lh3.googleusercontent.com/aida-public/AB6AXuAtk_EDv3G1XTyJu8Z1LlzAZ7idUVJbLMK-spt3j326PadOu6Myz8GVtzcKrqhDb2XTZgC__9P0ZBuGpCfThzkXl9I5JAO3T__upRrSDD6I8DCMXVHat7dhHAMammdxocPkvuL9KZo45PO_D2AmWmx_PwKmLMn8wy0lafD-YTMfGg8zub2H-efhU88tqwVLXBrlquzoMWiR7Y5VlXqoSViPjb5V_cY5b9JdH5_sawOFulXZ6fTTra06ww"
+              className="w-6 h-6 rounded-md object-contain opacity-90"
+              src="/resumeai-logo.svg"
             />
             <span className="font-headline-md text-headline-md font-bold text-on-surface opacity-80 hover:opacity-100 transition-opacity">ResumeAI</span>
           </div>

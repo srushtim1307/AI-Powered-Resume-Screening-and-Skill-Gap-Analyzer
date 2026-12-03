@@ -1,153 +1,293 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { API_URL, getFriendlyApiError } from '../../config';
 
 export default function AnalysisHistory() {
   const navigate = useNavigate();
-  const [filterType, setFilterType] = useState('All');
+  const [resumes, setResumes] = useState([]);
+  const [analyses, setAnalyses] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [activeTab, setActiveTab] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedId, setSelectedId] = useState(1);
+  const [selectedId, setSelectedId] = useState(null);
 
-  const historyItems = [
-    {
-      id: 1,
-      date: 'Aug 21',
-      type: 'Job Match',
-      icon: 'work',
-      targetRole: 'Software Engineer',
-      matchScore: '87%',
-      scoreVal: 87,
-      status: 'Completed',
-      fileName: 'Alex_Johnson_Resume.pdf',
-      matchedCount: 11,
-      gapCount: 4,
-      skills: ['React', 'TypeScript', 'Node.js', '+8 more']
-    },
-    {
-      id: 2,
-      date: 'Aug 20',
-      type: 'Resume Analysis',
-      icon: 'analytics',
-      targetRole: '—',
-      matchScore: '84%',
-      scoreVal: 84,
-      status: 'Completed',
-      fileName: 'Alex_Johnson_Resume.pdf',
-      matchedCount: 18,
-      gapCount: 5,
-      skills: ['Python', 'Java', 'SQL', 'Git', '+14 more']
-    },
-    {
-      id: 3,
-      date: 'Aug 18',
-      type: 'Job Match',
-      icon: 'work',
-      targetRole: 'Data Analyst',
-      matchScore: '81%',
-      scoreVal: 81,
-      status: 'Completed',
-      fileName: 'Alex_Johnson_Resume_v2.pdf',
-      matchedCount: 9,
-      gapCount: 6,
-      skills: ['SQL', 'Python', 'Tableau', '+6 more']
-    },
-    {
-      id: 4,
-      date: 'Aug 15',
-      type: 'Skill Gap',
-      icon: 'trending_up',
-      targetRole: 'Lead UI Engineer',
-      matchScore: '92%',
-      scoreVal: 92,
-      status: 'Completed',
-      fileName: 'Alex_Johnson_Resume.pdf',
-      matchedCount: 15,
-      gapCount: 2,
-      skills: ['React', 'TailwindCSS', 'Figma', '+12 more']
+  useEffect(() => {
+    async function fetchHistory() {
+      const token = sessionStorage.getItem("access_token");
+      if (!token) {
+        setError("SESSION_EXPIRED");
+        setLoading(false);
+        return;
+      }
+
+      try {
+        const headers = { Authorization: `Bearer ${token}` };
+
+        const [resumesRes, analysesRes] = await Promise.all([
+          fetch(`${API_URL}/resumes/my`, { method: "GET", headers }),
+          fetch(`${API_URL}/analyses/my`, { method: "GET", headers }),
+        ]);
+
+        if (resumesRes.status === 401 || analysesRes.status === 401) {
+          setError("SESSION_EXPIRED");
+          setLoading(false);
+          return;
+        }
+
+        if (!resumesRes.ok || !analysesRes.ok) {
+          throw new Error('Failed to load history records');
+        }
+
+        const resumesData = await resumesRes.json();
+        const analysesData = await analysesRes.json();
+
+        const resumeItems = Array.isArray(resumesData) ? resumesData : [];
+        const analysisItems = Array.isArray(analysesData) ? analysesData : [];
+
+        setResumes(resumeItems);
+        setAnalyses(analysisItems);
+
+        // Auto select first available item
+        if (analysisItems.length > 0) {
+          setSelectedId(`match-${analysisItems[0].id}`);
+        } else if (resumeItems.length > 0) {
+          setSelectedId(`resume-${resumeItems[0].id}`);
+        }
+      } catch (err) {
+        console.error("History fetch error:", err);
+        setError(getFriendlyApiError(err, "Unable to connect to server."));
+      } finally {
+        setLoading(false);
+      }
     }
-  ];
 
-  const filteredItems = historyItems.filter((item) => {
-    if (filterType === 'Resume Analysis' && item.type !== 'Resume Analysis') return false;
-    if (filterType === 'Job Matching' && item.type !== 'Job Match') return false;
-    if (filterType === 'Skill Gap' && item.type !== 'Skill Gap') return false;
-    if (searchQuery && !item.targetRole.toLowerCase().includes(searchQuery.toLowerCase()) && !item.type.toLowerCase().includes(searchQuery.toLowerCase())) {
-      return false;
+    fetchHistory();
+  }, []);
+
+  function formatDate(dateStr) {
+    if (!dateStr) return '—';
+    try {
+      const d = new Date(dateStr);
+      return d.toLocaleDateString(undefined, {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric',
+      });
+    } catch {
+      return dateStr;
+    }
+  }
+
+  if (loading) {
+    return (
+      <div className="p-margin-mobile md:p-margin-desktop max-w-max-width mx-auto w-full flex flex-col items-center justify-center min-h-[450px]">
+        <div className="relative w-12 h-12 mb-4">
+          <div className="absolute inset-0 rounded-full border-4 border-surface-container-highest"></div>
+          <div className="absolute inset-0 rounded-full border-4 border-primary border-t-transparent animate-spin"></div>
+        </div>
+        <p className="font-body-md text-on-surface-variant font-medium">Loading analysis history...</p>
+      </div>
+    );
+  }
+
+  if (error === "SESSION_EXPIRED") {
+    return (
+      <div className="p-margin-mobile md:p-margin-desktop max-w-max-width mx-auto w-full">
+        <div className="bg-surface-container-lowest border border-outline-variant/50 rounded-xl p-8 text-center max-w-lg mx-auto shadow-sm">
+          <div className="w-12 h-12 rounded-full bg-error-container text-error flex items-center justify-center mx-auto mb-4">
+            <span className="material-symbols-outlined text-[24px]">lock</span>
+          </div>
+          <h2 className="font-headline-md text-headline-md font-bold text-on-surface mb-2">Session Expired</h2>
+          <p className="font-body-md text-on-surface-variant mb-6">
+            Please sign in again to view your analysis history.
+          </p>
+          <button
+            onClick={() => navigate('/login')}
+            className="bg-primary text-white font-label-md text-label-md font-semibold py-2.5 px-6 rounded-lg hover:bg-surface-tint transition-colors shadow-sm"
+          >
+            Go to Login
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="p-margin-mobile md:p-margin-desktop max-w-max-width mx-auto w-full">
+        <div className="bg-surface-container-lowest border border-error/20 rounded-xl p-6 text-center max-w-lg mx-auto shadow-sm">
+          <span className="material-symbols-outlined text-error text-[36px] mb-2">error</span>
+          <h3 className="font-headline-md text-lg font-bold text-on-surface mb-2">Unable to Load History</h3>
+          <p className="font-body-md text-sm text-on-surface-variant mb-4">{error}</p>
+          <button
+            onClick={() => window.location.reload()}
+            className="bg-primary text-white font-label-md text-sm font-semibold py-2 px-5 rounded-lg hover:bg-surface-tint transition-colors"
+          >
+            Try Again
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // Construct unified history list
+  const matchItems = analyses.map((a) => ({
+    id: `match-${a.id}`,
+    rawId: a.id,
+    type: 'Job Match',
+    icon: 'handshake',
+    filename: a.filename || 'Resume Document',
+    targetRole: a.target_role || 'Target Role',
+    matchScore: a.match_score !== null && a.match_score !== undefined ? `${a.match_score}%` : '—',
+    scoreVal: a.match_score,
+    date: a.created_at,
+    status: 'Completed',
+    jobDescription: a.job_description,
+    matchedSkills: a.result_json?.matched_skills || [],
+    missingSkills: a.result_json?.missing_skills || [],
+  }));
+
+  const uploadItems = resumes.map((r) => ({
+    id: `resume-${r.id}`,
+    rawId: r.id,
+    type: 'Resume Analysis',
+    icon: 'psychology',
+    filename: r.filename,
+    targetRole: r.predicted_role || 'Classified Role',
+    matchScore: '—',
+    scoreVal: null,
+    date: r.uploaded_at,
+    status: 'Saved',
+    jobDescription: null,
+  }));
+
+  const allItems = [...matchItems, ...uploadItems].sort(
+    (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()
+  );
+
+  if (allItems.length === 0) {
+    return (
+      <div className="p-margin-mobile md:p-margin-desktop max-w-max-width mx-auto w-full space-y-6">
+        <div>
+          <h1 className="text-headline-lg font-headline-lg text-on-background mb-2">Analysis History</h1>
+          <p className="text-body-md font-body-md text-on-surface-variant">View and manage your previous resume analyses and job match comparisons.</p>
+        </div>
+        <div className="bg-surface-container-lowest border border-outline-variant/40 rounded-2xl p-12 text-center flex flex-col items-center justify-center shadow-sm">
+          <div className="w-16 h-16 rounded-full bg-primary-fixed-dim text-primary flex items-center justify-center mb-4">
+            <span className="material-symbols-outlined text-[32px]">history</span>
+          </div>
+          <h3 className="font-headline-md text-xl font-bold text-on-surface mb-2">No History Available</h3>
+          <p className="font-body-md text-on-surface-variant max-w-md mb-6 text-sm">
+            You haven't uploaded resumes or compared jobs yet. Upload a resume to automatically predict your role and compare against job postings.
+          </p>
+          <button
+            onClick={() => navigate('/applicant/analysis')}
+            className="bg-primary text-white font-label-md text-label-md font-semibold py-3 px-6 rounded-lg hover:bg-surface-tint transition-colors shadow-sm flex items-center gap-2"
+          >
+            <span className="material-symbols-outlined text-[20px]">upload_file</span>
+            Upload Your First Resume
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  const filteredItems = allItems.filter((item) => {
+    if (activeTab === 'Job Matching' && item.type !== 'Job Match') return false;
+    if (activeTab === 'Resume Analysis' && item.type !== 'Resume Analysis') return false;
+    if (searchQuery) {
+      const q = searchQuery.toLowerCase();
+      const role = (item.targetRole || '').toLowerCase();
+      const fname = (item.filename || '').toLowerCase();
+      return role.includes(q) || fname.includes(q);
     }
     return true;
   });
 
-  const selectedItem = historyItems.find((i) => i.id === selectedId) || historyItems[0];
+  const selectedItem = allItems.find((i) => i.id === selectedId) || allItems[0];
+
+  // Compute average match score across real job match analyses
+  const validScores = analyses.filter((a) => typeof a.match_score === 'number' && isFinite(a.match_score));
+  const avgScore = validScores.length > 0
+    ? Math.round(validScores.reduce((sum, a) => sum + a.match_score, 0) / validScores.length)
+    : null;
 
   return (
-    <div className="p-margin-mobile md:p-margin-desktop max-w-max-width mx-auto w-full flex-1 flex flex-col lg:flex-row gap-8">
+    <div className="p-margin-mobile md:p-margin-desktop max-w-max-width mx-auto w-full flex-1 flex flex-col lg:flex-row gap-8 pb-16">
       {/* Left Column: Main History List */}
       <div className="flex-1 flex flex-col gap-8 max-w-[800px]">
         {/* Page Header */}
         <section>
           <h1 className="text-headline-lg font-headline-lg text-on-background mb-2">Analysis History</h1>
-          <p className="text-body-md font-body-md text-on-surface-variant">View and manage your previous resume and job matching analyses.</p>
+          <p className="text-body-md font-body-md text-on-surface-variant">View and manage your saved resume analyses and job match comparisons.</p>
         </section>
 
-        {/* Summary Cards (Bento Style) */}
+        {/* Summary Cards */}
         <section className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 shadow-[0px_1px_3px_rgba(0,0,0,0.05)] hover:shadow-md transition-shadow">
+          <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 shadow-[0px_1px_3px_rgba(0,0,0,0.05)]">
             <div className="flex items-center gap-3 mb-3 text-on-surface-variant">
               <span className="material-symbols-outlined text-[20px]">analytics</span>
-              <span className="font-label-md text-label-md">Total Analyses</span>
+              <span className="font-label-md text-label-md font-semibold">Total Records</span>
             </div>
-            <div className="text-headline-lg font-headline-lg text-primary font-bold">12</div>
+            <div className="text-headline-lg font-headline-lg text-primary font-bold">{allItems.length}</div>
           </div>
-          <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 shadow-[0px_1px_3px_rgba(0,0,0,0.05)] hover:shadow-md transition-shadow">
+          <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 shadow-[0px_1px_3px_rgba(0,0,0,0.05)]">
             <div className="flex items-center gap-3 mb-3 text-on-surface-variant">
               <span className="material-symbols-outlined text-[20px]">track_changes</span>
-              <span className="font-label-md text-label-md">Average Match</span>
+              <span className="font-label-md text-label-md font-semibold">Average Match</span>
             </div>
-            <div className="text-headline-lg font-headline-lg text-primary font-bold">84%</div>
+            <div className="text-headline-lg font-headline-lg text-primary font-bold">
+              {avgScore !== null ? `${avgScore}%` : '—'}
+            </div>
           </div>
-          <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 shadow-[0px_1px_3px_rgba(0,0,0,0.05)] hover:shadow-md transition-shadow">
+          <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 shadow-[0px_1px_3px_rgba(0,0,0,0.05)]">
             <div className="flex items-center gap-3 mb-3 text-on-surface-variant">
               <span className="material-symbols-outlined text-[20px]">event</span>
-              <span className="font-label-md text-label-md">Last Analysis</span>
+              <span className="font-label-md text-label-md font-semibold">Latest Activity</span>
             </div>
-            <div className="text-headline-lg font-headline-lg text-on-background font-bold">Today</div>
+            <div className="text-headline-md font-headline-md text-on-background font-bold">
+              {formatDate(allItems[0]?.date)}
+            </div>
           </div>
         </section>
 
         {/* Filter Bar */}
         <section className="flex flex-col md:flex-row gap-4 items-center justify-between">
-          <div className="relative w-full md:w-64">
+          <div className="relative w-full md:w-72">
             <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-[20px]">search</span>
             <input
-              className="w-full bg-surface-container-lowest border border-outline-variant rounded-lg pl-10 pr-4 py-2 font-body-md text-body-md text-on-background focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
-              placeholder="Search analyses..."
+              className="w-full bg-surface-container-lowest border border-outline-variant rounded-lg pl-10 pr-4 py-2 font-body-md text-body-md text-on-background focus:ring-2 focus:ring-primary focus:border-transparent outline-none text-sm"
+              placeholder="Search by role or file..."
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
             />
           </div>
-          <div className="flex items-center gap-2 overflow-x-auto w-full md:w-auto pb-2 md:pb-0 scrollbar-hide">
-            {['All', 'Resume Analysis', 'Job Matching', 'Skill Gap'].map((tab) => (
+
+          <div className="flex items-center gap-2 overflow-x-auto w-full md:w-auto pb-1 md:pb-0 scrollbar-hide">
+            {['All', 'Job Matching', 'Resume Analysis'].map((tab) => (
               <button
                 key={tab}
-                onClick={() => setFilterType(tab)}
-                className={`px-4 py-1.5 rounded-full font-label-sm text-label-sm whitespace-nowrap transition-colors ${
-                  filterType === tab
-                    ? 'bg-primary-container text-on-primary font-semibold'
-                    : 'bg-surface-container border border-outline-variant text-on-surface-variant hover:bg-surface-variant'
+                onClick={() => setActiveTab(tab)}
+                className={`px-3.5 py-1.5 rounded-full font-label-sm text-xs font-semibold whitespace-nowrap transition-colors ${
+                  activeTab === tab
+                    ? 'bg-primary text-white shadow-sm'
+                    : 'bg-surface-container-low border border-outline-variant/60 text-on-surface-variant hover:bg-surface-container'
                 }`}
               >
                 {tab}
               </button>
             ))}
           </div>
-          <div className="relative w-full md:w-auto">
-            <select className="appearance-none bg-surface-container-lowest border border-outline-variant rounded-lg pl-4 pr-10 py-2 font-body-md text-body-md text-on-background focus:ring-2 focus:ring-primary focus:border-transparent outline-none cursor-pointer w-full">
-              <option>All Time</option>
-              <option>Last 7 Days</option>
-              <option>Last 30 Days</option>
-            </select>
-            <span className="material-symbols-outlined absolute right-3 top-1/2 -translate-y-1/2 text-on-surface-variant pointer-events-none">arrow_drop_down</span>
-          </div>
+
+          <button
+            onClick={() => navigate('/applicant/job-matching')}
+            className="w-full md:w-auto px-4 py-2 bg-primary text-white rounded-lg font-label-md text-xs font-semibold flex items-center justify-center gap-1.5 hover:bg-surface-tint transition-colors shadow-sm whitespace-nowrap"
+          >
+            <span className="material-symbols-outlined text-[16px]">add</span>
+            New Match
+          </button>
         </section>
 
         {/* History Table */}
@@ -155,16 +295,17 @@ export default function AnalysisHistory() {
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="bg-surface-container border-b border-outline-variant">
-                  <th className="px-5 py-3 font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider font-semibold">Date</th>
-                  <th className="px-5 py-3 font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider font-semibold">Analysis Type</th>
-                  <th className="px-5 py-3 font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider font-semibold">Target Role</th>
-                  <th className="px-5 py-3 font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider font-semibold">Match Score</th>
-                  <th className="px-5 py-3 font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider font-semibold">Status</th>
-                  <th className="px-5 py-3 font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider font-semibold text-right">Action</th>
+                <tr className="bg-surface-container border-b border-outline-variant text-xs font-semibold text-on-surface-variant uppercase tracking-wider">
+                  <th className="px-5 py-3">Date</th>
+                  <th className="px-5 py-3">Type</th>
+                  <th className="px-5 py-3">Document</th>
+                  <th className="px-5 py-3">Target / Predicted Role</th>
+                  <th className="px-5 py-3">Match Score</th>
+                  <th className="px-5 py-3">Status</th>
+                  <th className="px-5 py-3 text-right">Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-outline-variant">
+              <tbody className="divide-y divide-outline-variant text-sm">
                 {filteredItems.map((item) => {
                   const isSelected = selectedId === item.id;
                   return (
@@ -175,27 +316,31 @@ export default function AnalysisHistory() {
                         isSelected ? 'bg-primary-container/5 border-l-4 border-primary' : 'border-l-4 border-transparent'
                       }`}
                     >
-                      <td className="px-5 py-4 font-body-md text-body-md text-on-background">{item.date}</td>
-                      <td className="px-5 py-4 font-body-md text-body-md text-on-background flex items-center gap-2">
-                        <span className="material-symbols-outlined text-[18px] text-on-surface-variant">{item.icon}</span>
-                        {item.type}
+                      <td className="px-5 py-4 whitespace-nowrap text-on-surface-variant">{formatDate(item.date)}</td>
+                      <td className="px-5 py-4 whitespace-nowrap">
+                        <span className="inline-flex items-center gap-1.5 font-medium text-on-surface">
+                          <span className="material-symbols-outlined text-[18px] text-primary">{item.icon}</span>
+                          {item.type}
+                        </span>
                       </td>
-                      <td className="px-5 py-4 font-body-md text-body-md text-on-background">{item.targetRole}</td>
-                      <td className="px-5 py-4 font-body-md text-body-md text-primary font-semibold">{item.matchScore}</td>
-                      <td className="px-5 py-4 font-body-md text-body-md">
-                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-[#eef2ff] text-primary border border-primary-fixed-dim">
+                      <td className="px-5 py-4 font-semibold text-on-surface truncate max-w-[160px]" title={item.filename}>
+                        {item.filename}
+                      </td>
+                      <td className="px-5 py-4 text-on-surface truncate max-w-[160px]" title={item.targetRole}>
+                        {item.targetRole}
+                      </td>
+                      <td className="px-5 py-4 font-bold text-primary">{item.matchScore}</td>
+                      <td className="px-5 py-4">
+                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#eef2ff] text-primary border border-primary-fixed-dim">
                           {item.status}
                         </span>
                       </td>
-                      <td className="px-5 py-4 text-right flex justify-end gap-3" onClick={(e) => e.stopPropagation()}>
+                      <td className="px-5 py-4 text-right" onClick={(e) => e.stopPropagation()}>
                         <button
-                          onClick={() => navigate('/applicant/analysis/results')}
-                          className="text-primary hover:text-primary-container font-label-md text-label-md transition-colors font-semibold"
+                          onClick={() => setSelectedId(item.id)}
+                          className="text-primary hover:text-primary-container font-label-md text-xs font-bold transition-colors"
                         >
                           View
-                        </button>
-                        <button className="text-outline hover:text-error transition-colors" title="Delete record">
-                          <span className="material-symbols-outlined text-[18px]">delete</span>
                         </button>
                       </td>
                     </tr>
@@ -212,107 +357,128 @@ export default function AnalysisHistory() {
         <div className="bg-surface-container-lowest/80 backdrop-blur-md border border-outline-variant rounded-2xl shadow-[0px_10px_15px_-3px_rgba(0,0,0,0.1)] sticky top-24 overflow-hidden flex flex-col">
           {/* Preview Header */}
           <div className="bg-surface-container p-6 border-b border-outline-variant relative">
-            <div className="absolute inset-0 opacity-10 bg-[radial-gradient(#7800ce_1px,transparent_1px)] [background-size:16px_16px]"></div>
             <div className="relative z-10 flex justify-between items-start">
               <div>
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-surface-container-lowest text-on-surface-variant text-xs font-medium mb-3 border border-outline-variant shadow-sm">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-surface-container-lowest text-on-surface-variant text-xs font-semibold mb-3 border border-outline-variant shadow-sm">
                   <span className="material-symbols-outlined text-[14px]">{selectedItem.icon}</span>
                   {selectedItem.type}
                 </span>
-                <h3 className="text-headline-md font-headline-md text-on-background leading-tight mb-1">
-                  {selectedItem.targetRole !== '—' ? selectedItem.targetRole : 'Comprehensive Analysis'}
+                <h3 className="text-headline-md font-headline-md font-bold text-on-background leading-tight mb-1">
+                  {selectedItem.targetRole}
                 </h3>
                 <p className="text-label-sm font-label-sm text-on-surface-variant flex items-center gap-1">
                   <span className="material-symbols-outlined text-[14px]">description</span>
-                  {selectedItem.fileName}
+                  {selectedItem.filename}
                 </p>
               </div>
             </div>
           </div>
 
           {/* Preview Body */}
-          <div className="p-6 flex-1 overflow-y-auto">
-            {/* Score Hero */}
-            <div className="flex items-center justify-center mb-8">
-              <div className="relative w-32 h-32 rounded-full border-[8px] border-surface-container flex items-center justify-center">
-                <svg className="absolute inset-0 w-full h-full -rotate-90" viewBox="0 0 100 100">
-                  <circle
-                    className="text-primary"
-                    cx="50"
-                    cy="50"
-                    fill="none"
-                    r="46"
-                    stroke="currentColor"
-                    strokeDasharray="289"
-                    strokeDashoffset={289 - (289 * selectedItem.scoreVal) / 100}
-                    strokeWidth="8"
-                  />
-                </svg>
-                <div className="text-center">
-                  <div className="text-headline-lg font-headline-lg text-primary font-bold leading-none">{selectedItem.matchScore}</div>
-                  <div className="text-label-sm font-label-sm text-on-surface-variant mt-1">Match</div>
+          <div className="p-6 flex-1 space-y-5">
+            {/* Real Match Score Circle if score exists */}
+            {selectedItem.scoreVal !== null && selectedItem.scoreVal !== undefined ? (
+              <div className="flex flex-col items-center justify-center p-4 bg-surface-container-low rounded-xl border border-outline-variant">
+                <span className="text-xs text-on-surface-variant uppercase font-semibold mb-2">Match Percentage</span>
+                <div className="relative w-28 h-28 flex items-center justify-center my-1">
+                  <svg className="w-full h-full -rotate-90" viewBox="0 0 100 100">
+                    <circle cx="50" cy="50" r="44" fill="none" stroke="#e6eeff" strokeWidth="8"></circle>
+                    <circle
+                      cx="50"
+                      cy="50"
+                      r="44"
+                      fill="none"
+                      stroke="#7800ce"
+                      strokeWidth="8"
+                      strokeDasharray="276"
+                      strokeDashoffset={276 - (276 * selectedItem.scoreVal) / 100}
+                      strokeLinecap="round"
+                    ></circle>
+                  </svg>
+                  <div className="absolute text-center">
+                    <span className="text-2xl font-bold text-primary font-display">{selectedItem.scoreVal}%</span>
+                  </div>
                 </div>
+                <span className="text-xs text-on-surface-variant mt-1">Computed via TF-IDF Similarity</span>
+              </div>
+            ) : (
+              <div className="bg-surface-container-low p-4 rounded-xl border border-outline-variant">
+                <span className="text-xs text-on-surface-variant uppercase font-semibold block mb-1">Status</span>
+                <p className="text-base font-bold text-primary">Resume Document Active</p>
+                <p className="text-xs text-on-surface-variant mt-1">Ready for job matching and skill comparison</p>
+              </div>
+            )}
+
+            <div className="bg-surface-container-low p-4 rounded-xl border border-outline-variant text-xs space-y-2">
+              <div className="flex justify-between">
+                <span className="text-on-surface-variant">Document:</span>
+                <span className="font-semibold text-on-surface truncate max-w-[200px]" title={selectedItem.filename}>{selectedItem.filename}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-on-surface-variant">Date:</span>
+                <span className="font-semibold text-on-surface">{formatDate(selectedItem.date)}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-on-surface-variant">Target Role:</span>
+                <span className="font-semibold text-on-surface truncate max-w-[200px]" title={selectedItem.targetRole}>{selectedItem.targetRole}</span>
               </div>
             </div>
 
-            {/* Stats Grid */}
-            <div className="grid grid-cols-2 gap-4 mb-8">
-              <div className="bg-surface-container-low p-4 rounded-xl border border-outline-variant text-center">
-                <div className="text-headline-md font-headline-md text-on-background font-semibold">{selectedItem.matchedCount}</div>
-                <div className="text-label-sm font-label-sm text-on-surface-variant mt-1 flex items-center justify-center gap-1">
-                  <span className="material-symbols-outlined text-[14px] text-tertiary">check_circle</span>
-                  Skills Matched
-                </div>
+            {selectedItem.jobDescription && (
+              <div className="bg-surface-container-low p-4 rounded-xl border border-outline-variant text-xs">
+                <span className="font-semibold text-on-surface block mb-1">Job Description Snippet:</span>
+                <p className="text-on-surface-variant line-clamp-3 italic">
+                  "{selectedItem.jobDescription}"
+                </p>
               </div>
-              <div className="bg-surface-container-low p-4 rounded-xl border border-outline-variant text-center">
-                <div className="text-headline-md font-headline-md text-on-background font-semibold">{selectedItem.gapCount}</div>
-                <div className="text-label-sm font-label-sm text-on-surface-variant mt-1 flex items-center justify-center gap-1">
-                  <span className="material-symbols-outlined text-[14px] text-error">warning</span>
-                  Skill Gaps
-                </div>
-              </div>
-            </div>
+            )}
 
-            {/* Mini Details */}
-            <div className="space-y-3">
-              <h4 className="text-label-md font-label-md text-on-background font-semibold border-b border-outline-variant pb-2">Top Matched Skills</h4>
-              <div className="flex flex-wrap gap-2">
-                {selectedItem.skills.map((skill, idx) => (
-                  <span
-                    key={idx}
-                    className="px-2.5 py-1 rounded bg-primary-container/10 text-primary text-label-sm font-label-sm border border-primary/20"
-                  >
-                    {skill}
-                  </span>
-                ))}
+            {((selectedItem.matchedSkills && selectedItem.matchedSkills.length > 0) ||
+              (selectedItem.missingSkills && selectedItem.missingSkills.length > 0)) && (
+              <div className="bg-surface-container-low p-4 rounded-xl border border-outline-variant text-xs space-y-3">
+                {selectedItem.matchedSkills && selectedItem.matchedSkills.length > 0 && (
+                  <div>
+                    <span className="font-semibold text-emerald-700 block mb-1">Matched Skills:</span>
+                    <div className="flex flex-wrap gap-1">
+                      {selectedItem.matchedSkills.slice(0, 6).map((s, i) => (
+                        <span key={i} className="bg-emerald-50 text-emerald-800 border border-emerald-200 px-2 py-0.5 rounded text-[11px] font-medium">
+                          {s.charAt(0).toUpperCase() + s.slice(1)}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                {selectedItem.missingSkills && selectedItem.missingSkills.length > 0 && (
+                  <div>
+                    <span className="font-semibold text-rose-700 block mb-1">Missing Skills:</span>
+                    <div className="flex flex-wrap gap-1">
+                      {selectedItem.missingSkills.slice(0, 6).map((s, i) => (
+                        <span key={i} className="bg-rose-50 text-rose-800 border border-rose-200 px-2 py-0.5 rounded text-[11px] font-medium">
+                          {s.charAt(0).toUpperCase() + s.slice(1)}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
-            </div>
+            )}
           </div>
 
           {/* Preview Footer / Actions */}
           <div className="p-6 bg-surface-container-lowest border-t border-outline-variant flex flex-col gap-3">
             <button
-              onClick={() => navigate('/applicant/analysis/results')}
-              className="w-full py-2.5 bg-primary-container text-on-primary font-label-md text-label-md rounded-lg shadow-sm hover:opacity-90 transition-opacity flex justify-center items-center gap-2 font-semibold"
+              onClick={() => navigate('/applicant/job-matching')}
+              className="w-full py-2.5 bg-primary text-white font-label-md text-sm rounded-lg shadow-sm hover:bg-surface-tint transition-colors flex justify-center items-center gap-2 font-semibold"
             >
-              <span className="material-symbols-outlined text-[18px]">open_in_new</span>
-              View Full Analysis
+              <span className="material-symbols-outlined text-[18px]">handshake</span>
+              Compare in Job Matching
             </button>
-            <div className="flex gap-3">
-              <button
-                onClick={() => navigate('/applicant/skill-gaps')}
-                className="flex-1 py-2 bg-surface-container-lowest border border-outline text-on-background font-label-md text-label-md rounded-lg hover:bg-surface-container transition-colors"
-              >
-                View Skill Gaps
-              </button>
-              <button
-                onClick={() => window.print()}
-                className="w-10 h-10 flex items-center justify-center bg-surface-container-lowest border border-outline text-on-surface-variant rounded-lg hover:bg-surface-container transition-colors"
-                title="Download Report"
-              >
-                <span className="material-symbols-outlined text-[20px]">download</span>
-              </button>
-            </div>
+            <button
+              onClick={() => navigate('/applicant/analysis')}
+              className="w-full py-2 bg-surface-container-low border border-outline-variant text-on-surface font-label-md text-sm rounded-lg hover:bg-surface-container transition-colors font-medium"
+            >
+              Upload Another Resume
+            </button>
           </div>
         </div>
       </aside>

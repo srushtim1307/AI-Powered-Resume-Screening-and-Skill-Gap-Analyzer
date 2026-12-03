@@ -1,261 +1,207 @@
+
 import React from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 
 export default function AnalysisResults() {
   const navigate = useNavigate();
+  const location = useLocation();
+
+  const currentUser = (() => {
+    try {
+      return JSON.parse(sessionStorage.getItem('resumeai_user') || 'null');
+    } catch {
+      return null;
+    }
+  })();
+
+  const rawAnalysis =
+    location.state ||
+    (() => {
+      try {
+        return JSON.parse(
+          sessionStorage.getItem('resumeai_analysis') || 'null'
+        );
+      } catch {
+        return null;
+      }
+    })();
+
+  const analysis = (rawAnalysis && currentUser && (!rawAnalysis.userId || rawAnalysis.userId === currentUser.id))
+    ? rawAnalysis
+    : null;
+
+  if (!analysis) {
+    return (
+      <div className="mx-auto max-w-3xl p-8">
+        <h1 className="mb-3 text-2xl font-bold">No analysis found</h1>
+        <p className="mb-5 text-gray-600">
+          Upload your resume to generate a real prediction.
+        </p>
+        <button
+          onClick={() => navigate('/applicant/analysis')}
+          className="rounded-lg bg-pink-500 px-5 py-3 font-semibold text-white"
+        >
+          Upload Resume
+        </button>
+      </div>
+    );
+  }
+
+  const role = analysis.predictedRole || 'Unavailable';
+  const confidence = Number(analysis.confidence);
+  const validConfidence = Number.isFinite(confidence);
+
+  const skills = [
+    'Python', 'Java', 'SQL', 'JavaScript', 'React', 'Machine Learning',
+    'Git', 'Docker', 'AWS', 'Communication', 'Project Management',
+    'HTML', 'CSS', 'MongoDB'
+  ];
+
+  const resumeText = analysis.resumeText || '';
+  const detectedSkills = skills.filter(skill =>
+    new RegExp(
+      `(^|[^a-z0-9+#.])${skill.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}([^a-z0-9+#.]|$)`,
+      'i'
+    ).test(resumeText)
+  );
+
+  const sections = [
+    ['Contact Information', /\b[\w.+-]+@[\w.-]+\.\w+\b/.test(resumeText)],
+    ['Education', /\b(education|bachelor|master|university|college|degree)\b/i.test(resumeText)],
+    ['Skills', detectedSkills.length > 0],
+    ['Experience', /\b(experience|employment|work history|internship)\b/i.test(resumeText)],
+    ['Projects', /\bprojects?\b/i.test(resumeText)],
+    ['Certifications', /\b(certifications?|certified)\b/i.test(resumeText)]
+  ];
 
   return (
     <div className="p-margin-mobile md:p-margin-desktop max-w-max-width mx-auto w-full space-y-xl">
-      {/* Page Header */}
       <div>
         <h1 className="font-headline-lg text-headline-lg-mobile md:text-headline-lg text-on-surface mb-xs">
           Resume Analysis Results
         </h1>
         <p className="font-body-lg text-body-lg text-on-surface-variant">
-          Here's what ResumeAI found in your resume.
+          Analysis for {analysis.filename || 'your resume'}
         </p>
       </div>
 
-      {/* Summary Score Cards */}
       <section className="grid grid-cols-2 md:grid-cols-4 gap-md">
-        <div className="bg-surface-container-lowest rounded-lg border border-outline-variant/30 p-md flex flex-col justify-between shadow-[0px_1px_3px_rgba(0,0,0,0.05)]">
-          <div className="flex items-center gap-sm mb-md">
-            <div className="p-xs bg-primary-container/10 text-primary rounded-full">
-              <span className="material-symbols-outlined text-sm">speed</span>
-            </div>
-            <span className="font-label-md text-label-md text-on-surface-variant">Resume Score</span>
+        {[
+          ['Predicted Role', role],
+          ['Model Confidence', validConfidence ? `${confidence}%` : 'N/A'],
+          ['Skills Identified', detectedSkills.length],
+          ['Resume Length', `${resumeText.length.toLocaleString()} chars`]
+        ].map(([label, value]) => (
+          <div key={label} className="rounded-lg border border-outline-variant/30 bg-surface-container-lowest p-md shadow-sm">
+            <p className="mb-3 text-sm text-on-surface-variant">{label}</p>
+            <p className="break-words text-xl font-bold text-primary">{value}</p>
           </div>
-          <div className="flex items-end gap-xs">
-            <span className="font-display text-display text-primary">84</span>
-            <span className="font-label-md text-label-md text-on-surface-variant mb-base">/100</span>
-          </div>
-        </div>
-
-        <div className="bg-surface-container-lowest rounded-lg border border-outline-variant/30 p-md flex flex-col justify-between shadow-[0px_1px_3px_rgba(0,0,0,0.05)]">
-          <div className="flex items-center gap-sm mb-md">
-            <div className="p-xs bg-primary-container/10 text-primary rounded-full">
-              <span className="material-symbols-outlined text-sm">fact_check</span>
-            </div>
-            <span className="font-label-md text-label-md text-on-surface-variant">ATS Compatibility</span>
-          </div>
-          <div className="flex items-end gap-xs">
-            <span className="font-display text-display text-primary">86</span>
-            <span className="font-label-md text-label-md text-on-surface-variant mb-base">/100</span>
-          </div>
-        </div>
-
-        <div className="bg-surface-container-lowest rounded-lg border border-outline-variant/30 p-md flex flex-col justify-between shadow-[0px_1px_3px_rgba(0,0,0,0.05)]">
-          <div className="flex items-center gap-sm mb-md">
-            <div className="p-xs bg-primary-container/10 text-primary rounded-full">
-              <span className="material-symbols-outlined text-sm">build</span>
-            </div>
-            <span className="font-label-md text-label-md text-on-surface-variant">Skills Identified</span>
-          </div>
-          <div className="flex items-end gap-xs">
-            <span className="font-display text-display text-on-surface">18</span>
-          </div>
-        </div>
-
-        <div className="bg-surface-container-lowest rounded-lg border border-outline-variant/30 p-md flex flex-col justify-between shadow-[0px_1px_3px_rgba(0,0,0,0.05)]">
-          <div className="flex items-center gap-sm mb-md">
-            <div className="p-xs bg-primary-container/10 text-primary rounded-full">
-              <span className="material-symbols-outlined text-sm">history</span>
-            </div>
-            <span className="font-label-md text-label-md text-on-surface-variant">Experience</span>
-          </div>
-          <div className="flex items-end gap-xs">
-            <span className="font-display text-display text-on-surface">3</span>
-            <span className="font-label-md text-label-md text-on-surface-variant mb-base">Years</span>
-          </div>
-        </div>
+        ))}
       </section>
 
-      {/* Bento Grid Content */}
       <section className="grid grid-cols-1 md:grid-cols-12 gap-gutter">
-        {/* Left Column (Wider) */}
         <div className="md:col-span-8 space-y-gutter">
-          {/* Predicted Job Role Card */}
-          <div className="bg-surface-container-lowest rounded-xl border border-outline-variant/30 p-lg shadow-[0px_1px_3px_rgba(0,0,0,0.05)] relative overflow-hidden group">
-            <div className="absolute right-0 top-0 w-64 h-full bg-gradient-to-l from-primary-container/5 to-transparent pointer-events-none"></div>
-            <h3 className="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider mb-sm flex items-center gap-sm">
-              <span className="material-symbols-outlined text-primary text-sm">radar</span>
+          <div className="relative overflow-hidden rounded-xl border border-outline-variant/30 bg-surface-container-lowest p-lg shadow-sm">
+            <h3 className="mb-sm text-sm font-semibold uppercase tracking-wider text-on-surface-variant">
               Predicted Job Role
             </h3>
-            <div className="flex items-baseline gap-md mb-sm flex-wrap">
-              <h2 className="font-headline-lg text-headline-lg-mobile md:text-headline-lg text-on-surface">Software Engineer</h2>
-              <div className="bg-primary-container/10 text-primary px-sm py-xs rounded-full font-label-sm text-label-sm flex items-center gap-xs border border-primary/20">
-                <span className="material-symbols-outlined text-[14px]">check_circle</span>
-                91% confidence
-              </div>
-            </div>
-            <p className="font-body-md text-body-md text-on-surface-variant max-w-2xl">
-              Based on your skills, project experience, and technical keyword density, your profile aligns most strongly with mid-level Software Engineering positions.
+            <h2 className="mb-sm break-words text-3xl font-bold text-on-surface">
+              {role}
+            </h2>
+            <p className="text-on-surface-variant">
+              {validConfidence
+                ? `The trained ML classifier predicts this role with ${confidence}% model confidence.`
+                : 'The model did not return a confidence value.'}
+            </p>
+            <p className="mt-3 text-sm text-on-surface-variant">
+              Model confidence is not the same as the probability that you will get hired.
             </p>
           </div>
 
-          {/* Skills Identified Section */}
-          <div className="bg-surface-container-lowest rounded-xl border border-outline-variant/30 p-lg shadow-[0px_1px_3px_rgba(0,0,0,0.05)]">
-            <h3 className="font-headline-md text-headline-md text-on-surface mb-md">Skills Identified</h3>
-            <div className="space-y-md">
-              <div>
-                <h4 className="font-label-md text-label-md text-on-surface-variant mb-sm">Technical Skills</h4>
-                <div className="flex flex-wrap gap-sm">
-                  {['Python', 'Java', 'SQL', 'Git', 'Machine Learning', 'React', 'Docker'].map((skill) => (
-                    <span key={skill} className="bg-surface-container text-on-surface px-md py-sm rounded-full font-label-md text-label-md border border-outline-variant/20 hover:border-primary/50 transition-colors cursor-default">
-                      {skill}
-                    </span>
-                  ))}
-                </div>
+          <div className="rounded-xl border border-outline-variant/30 bg-surface-container-lowest p-lg shadow-sm">
+            <h3 className="mb-md text-xl font-semibold text-on-surface">
+              Skills Identified
+            </h3>
+            {detectedSkills.length ? (
+              <div className="flex flex-wrap gap-sm">
+                {detectedSkills.map(skill => (
+                  <span key={skill} className="rounded-full border border-outline-variant/30 bg-surface-container px-md py-sm text-sm">
+                    {skill}
+                  </span>
+                ))}
               </div>
-              <div className="pt-sm border-t border-outline-variant/20">
-                <h4 className="font-label-md text-label-md text-on-surface-variant mb-sm">Professional Skills</h4>
-                <div className="flex flex-wrap gap-sm">
-                  {['Agile Methodology', 'Team Leadership', 'Problem Solving'].map((skill) => (
-                    <span key={skill} className="bg-surface-container text-on-surface px-md py-sm rounded-full font-label-md text-label-md border border-outline-variant/20 hover:border-primary/50 transition-colors cursor-default">
-                      {skill}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            </div>
+            ) : (
+              <p className="text-on-surface-variant">
+                No skills from the current demonstration list were detected.
+              </p>
+            )}
+            <p className="mt-3 text-sm text-on-surface-variant">
+              Skills are detected using a basic keyword list, not a trained skill extraction model.
+            </p>
           </div>
 
-          {/* Improvement Areas */}
-          <div>
-            <h3 className="font-headline-md text-headline-md text-on-surface mb-md">Key Opportunities</h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-md">
-              <div className="bg-surface-container-lowest rounded-lg border border-outline-variant/30 p-md shadow-[0px_1px_3px_rgba(0,0,0,0.05)] border-l-4 border-l-secondary-container">
-                <div className="flex items-start gap-md">
-                  <span className="material-symbols-outlined text-secondary-container mt-xs">target</span>
-                  <div>
-                    <h4 className="font-label-md text-label-md text-on-surface mb-xs font-semibold">Add measurable achievements</h4>
-                    <p className="font-body-md text-body-md text-on-surface-variant text-sm">
-                      Quantify your impact (e.g., "reduced load time by 15%") to strengthen experience bullets.
-                    </p>
-                  </div>
-                </div>
-              </div>
-              <div className="bg-surface-container-lowest rounded-lg border border-outline-variant/30 p-md shadow-[0px_1px_3px_rgba(0,0,0,0.05)] border-l-4 border-l-secondary-container">
-                <div className="flex items-start gap-md">
-                  <span className="material-symbols-outlined text-secondary-container mt-xs">description</span>
-                  <div>
-                    <h4 className="font-label-md text-label-md text-on-surface mb-xs font-semibold">Strengthen project descriptions</h4>
-                    <p className="font-body-md text-body-md text-on-surface-variant text-sm">
-                      Include specific technologies used and the business context for independent projects.
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </div>
+          <div className="rounded-xl border border-outline-variant/30 bg-surface-container-lowest p-lg shadow-sm">
+            <h3 className="mb-3 text-xl font-semibold text-on-surface">
+              Resume Text Preview
+            </h3>
+            <p className="whitespace-pre-wrap break-words text-sm text-on-surface-variant">
+              {resumeText.slice(0, 1800)}
+              {resumeText.length > 1800 ? '…' : ''}
+            </p>
           </div>
         </div>
 
-        {/* Right Column (Narrower) */}
         <div className="md:col-span-4 space-y-gutter">
-          {/* Resume Information Card (Checklist) */}
-          <div className="bg-surface-container-lowest rounded-xl border border-outline-variant/30 p-lg shadow-[0px_1px_3px_rgba(0,0,0,0.05)]">
-            <h3 className="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider mb-md flex items-center gap-sm">
-              <span className="material-symbols-outlined text-primary text-sm">segment</span>
+          <div className="rounded-xl border border-outline-variant/30 bg-surface-container-lowest p-lg shadow-sm">
+            <h3 className="mb-md text-lg font-semibold text-on-surface">
               Detected Sections
             </h3>
-            <ul className="space-y-md">
-              {['Contact Information', 'Education', 'Skills', 'Experience', 'Projects'].map((sec) => (
-                <li key={sec} className="flex items-center gap-md">
-                  <div className="w-6 h-6 rounded-full bg-primary-container/10 flex items-center justify-center text-primary">
-                    <span className="material-symbols-outlined text-[16px]">check</span>
-                  </div>
-                  <span className="font-body-md text-body-md text-on-surface">{sec}</span>
+            <ul className="space-y-3">
+              {sections.map(([name, found]) => (
+                <li key={name} className="flex items-center gap-3">
+                  <span className={found
+                    ? 'flex h-6 w-6 items-center justify-center rounded-full bg-green-100 text-green-700'
+                    : 'flex h-6 w-6 items-center justify-center rounded-full bg-gray-100 text-gray-500'
+                  }>
+                    {found ? '✓' : '–'}
+                  </span>
+                  <span className="text-sm text-on-surface">{name}</span>
                 </li>
               ))}
-              <li className="flex items-center gap-md opacity-50">
-                <div className="w-6 h-6 rounded-full border border-outline-variant flex items-center justify-center text-outline">
-                  <span className="material-symbols-outlined text-[16px]">close</span>
-                </div>
-                <span className="font-body-md text-body-md text-on-surface-variant">Certifications</span>
-              </li>
             </ul>
+            <p className="mt-3 text-xs text-on-surface-variant">
+              Section detection uses simple keyword checks and may not identify every section accurately.
+            </p>
           </div>
 
-          {/* Resume Strength Card */}
-          <div className="bg-surface-container-lowest rounded-xl border border-outline-variant/30 p-lg shadow-[0px_1px_3px_rgba(0,0,0,0.05)]">
-            <h3 className="font-headline-md text-headline-md text-on-surface mb-md">Resume Strength</h3>
-            <div className="space-y-md">
-              <div>
-                <div className="flex justify-between mb-xs">
-                  <span className="font-label-md text-label-md text-on-surface">Content Quality</span>
-                  <span className="font-label-sm text-label-sm text-primary">88%</span>
-                </div>
-                <div className="w-full bg-surface-container h-2 rounded-full overflow-hidden">
-                  <div className="bg-primary h-full rounded-full" style={{ width: '88%' }}></div>
-                </div>
-              </div>
-              <div>
-                <div className="flex justify-between mb-xs">
-                  <span className="font-label-md text-label-md text-on-surface">Skills Relevance</span>
-                  <span className="font-label-sm text-label-sm text-primary">91%</span>
-                </div>
-                <div className="w-full bg-surface-container h-2 rounded-full overflow-hidden">
-                  <div className="bg-primary h-full rounded-full" style={{ width: '91%' }}></div>
-                </div>
-              </div>
-              <div>
-                <div className="flex justify-between mb-xs">
-                  <span className="font-label-md text-label-md text-on-surface">Experience</span>
-                  <span className="font-label-sm text-label-sm text-secondary-container">78%</span>
-                </div>
-                <div className="w-full bg-surface-container h-2 rounded-full overflow-hidden">
-                  <div className="bg-secondary-container h-full rounded-full" style={{ width: '78%' }}></div>
-                </div>
-              </div>
-              <div>
-                <div className="flex justify-between mb-xs">
-                  <span className="font-label-md text-label-md text-on-surface">Projects</span>
-                  <span className="font-label-sm text-label-sm text-primary">86%</span>
-                </div>
-                <div className="w-full bg-surface-container h-2 rounded-full overflow-hidden">
-                  <div className="bg-primary h-full rounded-full" style={{ width: '86%' }}></div>
-                </div>
-              </div>
-              <div>
-                <div className="flex justify-between mb-xs">
-                  <span className="font-label-md text-label-md text-on-surface">Formatting</span>
-                  <span className="font-label-sm text-label-sm text-primary">82%</span>
-                </div>
-                <div className="w-full bg-surface-container h-2 rounded-full overflow-hidden">
-                  <div className="bg-primary h-full rounded-full" style={{ width: '82%' }}></div>
-                </div>
-              </div>
-            </div>
+          <div className="rounded-xl border border-outline-variant/30 bg-surface-container-lowest p-lg shadow-sm">
+            <h3 className="mb-3 text-lg font-semibold text-on-surface">
+              Additional Analysis
+            </h3>
+            <p className="text-sm text-on-surface-variant">
+              Resume scoring, ATS compatibility, job matching, and skill-gap analysis will appear here once their respective calculations are connected.
+            </p>
           </div>
         </div>
       </section>
 
-      {/* Footer Actions */}
-      <section className="flex flex-wrap items-center justify-end gap-md pt-lg border-t border-outline-variant/20">
+      <section className="flex flex-wrap items-center justify-end gap-md border-t border-outline-variant/20 pt-lg">
         <button
           onClick={() => window.print()}
-          className="px-md py-sm rounded-DEFAULT border border-outline-variant/50 bg-surface-container-lowest text-on-surface font-label-md text-label-md hover:bg-surface-container-low transition-colors flex items-center gap-sm"
+          className="rounded-lg border border-outline-variant/50 bg-surface-container-lowest px-md py-sm text-sm font-semibold"
         >
-          <span className="material-symbols-outlined text-[18px]">download</span>
-          Download Report
-        </button>
-        <button
-          onClick={() => navigate('/applicant/recommendations')}
-          className="px-md py-sm rounded-DEFAULT border border-outline-variant/50 bg-surface-container-lowest text-on-surface font-label-md text-label-md hover:bg-surface-container-low transition-colors"
-        >
-          View Recommendations
+          Download / Print Report
         </button>
         <button
           onClick={() => navigate('/applicant/skill-gaps')}
-          className="px-md py-sm rounded-DEFAULT border border-outline-variant/50 bg-surface-container-lowest text-on-surface font-label-md text-label-md hover:bg-surface-container-low transition-colors"
+          className="rounded-lg border border-outline-variant/50 bg-surface-container-lowest px-md py-sm text-sm font-semibold"
         >
           View Skill Gaps
         </button>
         <button
           onClick={() => navigate('/applicant/job-matching')}
-          className="px-md py-sm rounded-DEFAULT bg-primary-container text-on-primary font-label-md text-label-md hover:bg-primary transition-colors flex items-center gap-sm shadow-sm"
+          className="rounded-lg bg-primary-container px-md py-sm text-sm font-semibold text-on-primary"
         >
-          <span className="material-symbols-outlined text-[18px]">compare_arrows</span>
           Analyze Against a Job
         </button>
       </section>

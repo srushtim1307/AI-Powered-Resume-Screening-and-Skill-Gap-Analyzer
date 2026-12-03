@@ -1,5 +1,7 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { API_URL, getFriendlyApiError } from '../../config';
+import signupIllustration from '../../assets/signup-illustration.svg';
 
 export default function SignUpPage() {
   const [role, setRole] = useState('applicant');
@@ -7,16 +9,101 @@ export default function SignUpPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [recruiterAccessCode, setRecruiterAccessCode] = useState('');
+  const [demoConfig, setDemoConfig] = useState({
+    demo_mode: false,
+    recruiter_access_code_required: false,
+    recruiter_signup_disabled: false,
+  });
   const navigate = useNavigate();
 
-  const handleSignUp = (e) => {
-    e.preventDefault();
-    if (role === 'recruiter') {
-      navigate('/recruiter/dashboard');
-    } else {
-      navigate('/applicant/dashboard');
+  const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    fetch(`${API_URL}/auth/demo-config`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data) setDemoConfig(data);
+      })
+      .catch(() => {});
+  }, []);
+
+  
+const handleSignUp = async (e) => {
+  e.preventDefault();
+
+  setError('');
+  setSuccess('');
+
+  if (password !== confirmPassword) {
+    setError('Passwords do not match.');
+    return;
+  }
+
+  if (password.length < 8) {
+    setError('Password must contain at least 8 characters.');
+    return;
+  }
+
+  if (demoConfig.demo_mode && role === 'recruiter' && demoConfig.recruiter_signup_disabled) {
+    setError('Public recruiter self-registration is disabled in portfolio demo mode. Please sign up as a Job Applicant or sign in with the demo recruiter account.');
+    return;
+  }
+
+  setLoading(true);
+
+  try {
+    const payload = {
+      full_name: fullName.trim(),
+      email: email.trim().toLowerCase(),
+      password,
+      role,
+    };
+    if (role === 'recruiter' && recruiterAccessCode.trim()) {
+      payload.recruiter_access_code = recruiterAccessCode.trim();
     }
-  };
+
+    const response = await fetch(
+      `${API_URL}/auth/register`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(payload),
+      }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      if (response.status === 409) {
+        throw new Error(data.detail || 'Email already registered. Please log in.');
+      }
+      if (response.status === 400 || response.status === 403) {
+        throw new Error(data.detail || 'Invalid registration details.');
+      }
+      if (response.status >= 500) {
+        throw new Error('Server error. Please try again later.');
+      }
+      throw new Error(data.detail || 'Registration failed.');
+    }
+
+    setSuccess('Account created successfully! Redirecting to login...');
+
+    setTimeout(() => {
+      navigate('/login');
+    }, 1500);
+
+  } catch (err) {
+    setError(getFriendlyApiError(err, 'Unable to connect to server.'));
+  } finally {
+    setLoading(false);
+  }
+};
+
 
   return (
     <div className="bg-background text-on-surface antialiased min-h-screen flex selection:bg-primary-container selection:text-on-primary-container">
@@ -35,7 +122,7 @@ export default function SignUpPage() {
                 <img
                   alt="ResumeAI Logo"
                   className="h-12 w-auto mb-lg"
-                  src="https://lh3.googleusercontent.com/aida-public/AB6AXuAtk_EDv3G1XTyJu8Z1LlzAZ7idUVJbLMK-spt3j326PadOu6Myz8GVtzcKrqhDb2XTZgC__9P0ZBuGpCfThzkXl9I5JAO3T__upRrSDD6I8DCMXVHat7dhHAMammdxocPkvuL9KZo45PO_D2AmWmx_PwKmLMn8wy0lafD-YTMfGg8zub2H-efhU88tqwVLXBrlquzoMWiR7Y5VlXqoSViPjb5V_cY5b9JdH5_sawOFulXZ6fTTra06ww"
+                  src="/resumeai-logo.svg"
                 />
               </Link>
             </div>
@@ -51,7 +138,7 @@ export default function SignUpPage() {
               <img
                 className="w-full h-full object-cover"
                 alt="AI Resume Analysis Graphic"
-                src="https://lh3.googleusercontent.com/aida-public/AB6AXuDPAS0K-XOpT6VkYdpzYZRE-GWyTdmkRMWkwK8xESnFwgSWKY7IDfMCuVxJ-J_gkGnB0z9am7NHgjJVey4CWThHuN_pyXUzBl0enXjuFXYJ_sX4qA6jI7HATPjyg88bJI1F2_mttSgciz37-GyqUzNKxm_I1ShT0Qxa162FW5UsXVdOHfmGPOCgA4g72FIa_xxiTJixFBEuDCx93G115CKARtBJoqsRkozFJZbtxCL-nfjsC48PjEd58A"
+                src={signupIllustration}
               />
             </div>
           </div>
@@ -66,12 +153,12 @@ export default function SignUpPage() {
                 <img
                   alt="ResumeAI Logo"
                   className="h-10 w-auto"
-                  src="https://lh3.googleusercontent.com/aida-public/AB6AXuAtk_EDv3G1XTyJu8Z1LlzAZ7idUVJbLMK-spt3j326PadOu6Myz8GVtzcKrqhDb2XTZgC__9P0ZBuGpCfThzkXl9I5JAO3T__upRrSDD6I8DCMXVHat7dhHAMammdxocPkvuL9KZo45PO_D2AmWmx_PwKmLMn8wy0lafD-YTMfGg8zub2H-efhU88tqwVLXBrlquzoMWiR7Y5VlXqoSViPjb5V_cY5b9JdH5_sawOFulXZ6fTTra06ww"
+                  src="/resumeai-logo.svg"
                 />
               </Link>
             </div>
 
-            {/* Header */}
+              {/* Header */}
             <div className="mb-lg text-center lg:text-left border-b border-surface-container pb-md">
               <h1 className="font-headline-lg text-headline-lg-mobile md:font-headline-lg md:text-headline-lg text-on-surface mb-sm">
                 Create your ResumeAI account
@@ -81,7 +168,25 @@ export default function SignUpPage() {
               </p>
             </div>
 
+            {demoConfig.demo_mode && (
+              <div className="mb-4 p-3 rounded-lg bg-primary-container/10 border border-primary/20 text-xs text-on-surface-variant">
+                <strong className="text-primary">Public Demo Notice:</strong> Do not upload sensitive personal data. Public recruiter registration is restricted to protect user privacy.
+              </div>
+            )}
+
             {/* Form */}
+            {error && (
+  <div className="mb-4 p-3 rounded-md bg-red-100 text-red-700">
+    {error}
+  </div>
+)}
+
+{success && (
+  <div className="mb-4 p-3 rounded-md bg-green-100 text-green-700">
+    {success}
+  </div>
+)}
+
             <form onSubmit={handleSignUp} className="space-y-md flex-grow flex flex-col">
               <div className="space-y-sm">
                 <label className="block font-label-md text-label-md text-on-surface" htmlFor="fullName">Full Name</label>
@@ -191,13 +296,36 @@ export default function SignUpPage() {
                 </div>
               </div>
 
+              {demoConfig.demo_mode && role === 'recruiter' && demoConfig.recruiter_access_code_required && (
+                <div className="space-y-sm">
+                  <label className="block font-label-md text-label-md text-on-surface" htmlFor="recruiterCode">
+                    Recruiter Access Code
+                  </label>
+                  <input
+                    className="w-full bg-surface border border-outline-variant/50 rounded-md px-md py-sm font-body-md text-body-md text-on-surface placeholder-outline focus:ring-2 focus:ring-primary focus:border-transparent transition-shadow duration-200"
+                    id="recruiterCode"
+                    placeholder="Enter recruiter invite code"
+                    required
+                    type="password"
+                    value={recruiterAccessCode}
+                    onChange={(e) => setRecruiterAccessCode(e.target.value)}
+                  />
+                </div>
+              )}
+
+              {demoConfig.demo_mode && role === 'recruiter' && demoConfig.recruiter_signup_disabled && (
+                <div className="p-3 rounded-md bg-amber-50 border border-amber-200 text-xs text-amber-800">
+                  Public recruiter registration is disabled in demo mode. Please sign up as a Job Applicant or use the portfolio demo recruiter login.
+                </div>
+              )}
+
               {/* Submit */}
               <div className="pt-md mt-auto">
                 <button
                   className="w-full bg-[#9333EA] hover:bg-[#7e22ce] text-white font-label-md text-label-md py-sm px-md rounded-md transition-colors duration-200 shadow-sm flex items-center justify-center font-semibold"
                   type="submit"
                 >
-                  Create Account
+{loading ? 'Creating Account...' : 'Create Account'}
                 </button>
               </div>
             </form>
@@ -213,7 +341,7 @@ export default function SignUpPage() {
             <button
               className="w-full bg-surface-container-lowest border border-outline-variant/50 hover:bg-surface-container-low text-on-surface font-label-md text-label-md py-sm px-md rounded-md transition-colors duration-200 flex items-center justify-center space-x-sm"
               type="button"
-              onClick={() => navigate(role === 'recruiter' ? '/recruiter/dashboard' : '/applicant/dashboard')}
+              onClick={() => setError('Google Sign-In is not configured for this environment. Please create an account with your email and password.')}
             >
               <svg className="h-5 w-5" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
                 <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"></path>
@@ -239,3 +367,4 @@ export default function SignUpPage() {
     </div>
   );
 }
+
