@@ -1,0 +1,471 @@
+{
+  "model_file": "models/role_classifier_portfolio.joblib",
+  "model_sha256": "8A0975321585DA2E2E06A7321D737686D3A88629FD4515601CD463759A415F2E",
+  "model_size_bytes": 668882,
+  "generated_at_utc": "2026-12-04T07:16:46.357228+00:00",
+  "data_origin": "100% synthetic programmatic generation (separate from original academic dataset and evaluation)",
+  "architecture": "TfidfVectorizer(stop_words='english', ngram_range=(1,2)) + LinearSVC(class_weight='balanced')",
+  "selected_hyperparameters": {
+    "C": 0.25,
+    "min_df": 2,
+    "sublinear_tf": true,
+    "max_features": 20000
+  },
+  "tuning_runs_on_train_cv5_and_val": [
+    {
+      "params": {
+        "C": 0.25,
+        "min_df": 2,
+        "sublinear_tf": true,
+        "max_features": 20000
+      },
+      "cv5_mean_macro_f1": 1.0,
+      "cv5_std_macro_f1": 0.0,
+      "val_accuracy": 1.0,
+      "val_macro_f1": 1.0
+    },
+    {
+      "params": {
+        "C": 0.5,
+        "min_df": 2,
+        "sublinear_tf": true,
+        "max_features": 20000
+      },
+      "cv5_mean_macro_f1": 1.0,
+      "cv5_std_macro_f1": 0.0,
+      "val_accuracy": 1.0,
+      "val_macro_f1": 1.0
+    },
+    {
+      "params": {
+        "C": 1.0,
+        "min_df": 2,
+        "sublinear_tf": true,
+        "max_features": 20000
+      },
+      "cv5_mean_macro_f1": 1.0,
+      "cv5_std_macro_f1": 0.0,
+      "val_accuracy": 1.0,
+      "val_macro_f1": 1.0
+    },
+    {
+      "params": {
+        "C": 1.0,
+        "min_df": 2,
+        "sublinear_tf": false,
+        "max_features": 25000
+      },
+      "cv5_mean_macro_f1": 1.0,
+      "cv5_std_macro_f1": 0.0,
+      "val_accuracy": 1.0,
+      "val_macro_f1": 1.0
+    }
+  ],
+  "dataset_summary": {
+    "total_samples": 2640,
+    "num_classes": 11,
+    "classes": [
+      "Business Analyst",
+      "Frontend Developer",
+      "Full Stack Developer",
+      "Hadoop Developer",
+      "Java Developer",
+      "PHP Developer",
+      "Project Manager",
+      "QA / Test Engineer",
+      "Scrum Master",
+      "Software Developer",
+      "Technical Program Manager"
+    ],
+    "class_distribution": {
+      "Business Analyst": 240,
+      "Frontend Developer": 240,
+      "Full Stack Developer": 240,
+      "Hadoop Developer": 240,
+      "Java Developer": 240,
+      "PHP Developer": 240,
+      "Project Manager": 240,
+      "QA / Test Engineer": 240,
+      "Scrum Master": 240,
+      "Software Developer": 240,
+      "Technical Program Manager": 240
+    },
+    "template_families_total": 15,
+    "split_template_counts": {
+      "train": 9,
+      "val": 3,
+      "test": 3
+    },
+    "split_sample_counts": {
+      "train": 1584,
+      "val": 528,
+      "test": 528
+    },
+    "exact_duplicates": 0,
+    "cross_split_similarity_audit": {
+      "max_train_vs_val_cosine": 0.7463,
+      "mean_max_train_vs_val_cosine": 0.5444,
+      "max_train_vs_test_cosine": 0.7006,
+      "mean_max_train_vs_test_cosine": 0.5288,
+      "max_val_vs_test_cosine": 0.6986,
+      "near_dup_train_test_ge_090": 0,
+      "near_dup_train_val_ge_090": 0
+    }
+  },
+  "holdout_test_metrics": {
+    "accuracy": 1.0,
+    "macro_precision": 1.0,
+    "macro_recall": 1.0,
+    "macro_f1": 1.0,
+    "weighted_precision": 1.0,
+    "weighted_recall": 1.0,
+    "weighted_f1": 1.0,
+    "classification_report": {
+      "Business Analyst": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 48.0
+      },
+      "Frontend Developer": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 48.0
+      },
+      "Full Stack Developer": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 48.0
+      },
+      "Hadoop Developer": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 48.0
+      },
+      "Java Developer": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 48.0
+      },
+      "PHP Developer": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 48.0
+      },
+      "Project Manager": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 48.0
+      },
+      "QA / Test Engineer": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 48.0
+      },
+      "Scrum Master": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 48.0
+      },
+      "Software Developer": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 48.0
+      },
+      "Technical Program Manager": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 48.0
+      },
+      "accuracy": 1.0,
+      "macro avg": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 528.0
+      },
+      "weighted avg": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 528.0
+      }
+    },
+    "confusion_matrix_labels": [
+      "Business Analyst",
+      "Frontend Developer",
+      "Full Stack Developer",
+      "Hadoop Developer",
+      "Java Developer",
+      "PHP Developer",
+      "Project Manager",
+      "QA / Test Engineer",
+      "Scrum Master",
+      "Software Developer",
+      "Technical Program Manager"
+    ],
+    "confusion_matrix": [
+      [
+        48,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        48,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        48,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        48,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        48,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        48,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        48,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        48,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        48,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        48,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        48
+      ]
+    ]
+  },
+  "independent_challenge_resumes": {
+    "total": 15,
+    "correct": 15,
+    "accuracy": 1.0,
+    "predictions": [
+      {
+        "expected_role": "Business Analyst",
+        "predicted_role": "Business Analyst",
+        "match": true
+      },
+      {
+        "expected_role": "Frontend Developer",
+        "predicted_role": "Frontend Developer",
+        "match": true
+      },
+      {
+        "expected_role": "Full Stack Developer",
+        "predicted_role": "Full Stack Developer",
+        "match": true
+      },
+      {
+        "expected_role": "Hadoop Developer",
+        "predicted_role": "Hadoop Developer",
+        "match": true
+      },
+      {
+        "expected_role": "Java Developer",
+        "predicted_role": "Java Developer",
+        "match": true
+      },
+      {
+        "expected_role": "PHP Developer",
+        "predicted_role": "PHP Developer",
+        "match": true
+      },
+      {
+        "expected_role": "Project Manager",
+        "predicted_role": "Project Manager",
+        "match": true
+      },
+      {
+        "expected_role": "QA / Test Engineer",
+        "predicted_role": "QA / Test Engineer",
+        "match": true
+      },
+      {
+        "expected_role": "Scrum Master",
+        "predicted_role": "Scrum Master",
+        "match": true
+      },
+      {
+        "expected_role": "Software Developer",
+        "predicted_role": "Software Developer",
+        "match": true
+      },
+      {
+        "expected_role": "Technical Program Manager",
+        "predicted_role": "Technical Program Manager",
+        "match": true
+      },
+      {
+        "expected_role": "Full Stack Developer",
+        "predicted_role": "Full Stack Developer",
+        "match": true
+      },
+      {
+        "expected_role": "Java Developer",
+        "predicted_role": "Java Developer",
+        "match": true
+      },
+      {
+        "expected_role": "Project Manager",
+        "predicted_role": "Project Manager",
+        "match": true
+      },
+      {
+        "expected_role": "Business Analyst",
+        "predicted_role": "Business Analyst",
+        "match": true
+      }
+    ]
+  },
+  "privacy_and_leakage_audit": {
+    "direct_label_leakage_hits": 0,
+    "text_pii_flags": {
+      "email_symbol": 0,
+      "email_provider": 0,
+      "long_digits_phone_zip": 0,
+      "url_scheme": 0,
+      "pii_field_words": 0
+    },
+    "vocab_pii_flags": {
+      "vocab_email_or_at": 0,
+      "vocab_provider": 0,
+      "vocab_long_digits": 0,
+      "vocab_pii_words": 0
+    },
+    "vocab_size": 9374,
+    "status": "PASS"
+  },
+  "training_environment": {
+    "python": "3.13.15",
+    "scikit_learn": "1.9.0",
+    "joblib": "1.6.0",
+    "pandas": "3.0.6",
+    "numpy": "2.5.3",
+    "scipy": "1.18.1"
+  }
+}

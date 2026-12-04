@@ -12,6 +12,7 @@ from sqlalchemy import func, text
 from sqlalchemy.orm import Session
 
 from .resume_analyzer import (
+    MODEL_VARIANT,
     role_model,
     predict_role,
     calculate_match_score,
@@ -369,6 +370,7 @@ def health_check(db: Session = Depends(get_db)):
         "status": "ok",
         "database": "connected",
         "model_loaded": role_model is not None,
+        "model_variant": MODEL_VARIANT,
         "demo_mode": DEMO_MODE,
     }
 

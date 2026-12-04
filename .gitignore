@@ -49,6 +49,7 @@ Resumes/
 DataCleaning.ipynb
 *.joblib
 models/*.joblib
+!models/role_classifier_portfolio.joblib
 
 # Non-deployable local scripts & archives
 _archived_non_deploy/

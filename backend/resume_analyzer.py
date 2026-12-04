@@ -1,14 +1,101 @@
+import os
 import re
 import ast
 import joblib
 from pathlib import Path
+from dotenv import load_dotenv
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
 
 # Project root: resumeai/
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-MODEL_PATH = PROJECT_ROOT / "models" / "role_classifier.joblib"
+_env_path = PROJECT_ROOT / ".env"
+if _env_path.exists():
+    # Ensure resumeai/.env loads even when resume_analyzer is imported before database.py;
+    # existing process environment variables (e.g., Render/CI) always take precedence.
+    load_dotenv(_env_path, override=False)
 
+ORIGINAL_MODEL_PATH = (PROJECT_ROOT / "models" / "role_classifier.joblib").resolve()
+PORTFOLIO_MODEL_PATH = (PROJECT_ROOT / "models" / "role_classifier_portfolio.joblib").resolve()
+
+
+def resolve_role_model_spec() -> tuple[Path, str]:
+    """Resolve the role classifier artifact path and logical variant safely.
+
+    - In production / Render / DEMO_MODE=true:
+      Exclusively loads models/role_classifier_portfolio.joblib, rejects any override
+      pointing to the original or an arbitrary model path, and fails fast if missing
+      without falling back to the original model.
+    - In local non-demo development:
+      Defaults to models/role_classifier.joblib when present (or portfolio if missing),
+      while allowing explicit ROLE_MODEL_VARIANT ('auto' | 'original' | 'portfolio')
+      or ROLE_MODEL_PATH overrides.
+    """
+    app_env = os.getenv(
+        "APP_ENV",
+        "production" if os.getenv("RENDER") else "development",
+    ).strip().lower()
+    demo_mode = os.getenv("DEMO_MODE", "false").strip().lower() in ("1", "true", "yes")
+    variant_req = os.getenv("ROLE_MODEL_VARIANT", "auto").strip().lower()
+    custom_path_env = os.getenv("ROLE_MODEL_PATH", "").strip()
+    is_prod_or_public = app_env == "production" or bool(os.getenv("RENDER")) or demo_mode
+
+    if is_prod_or_public:
+        if custom_path_env:
+            override_path = Path(custom_path_env)
+            if not override_path.is_absolute():
+                override_path = PROJECT_ROOT / override_path
+            if override_path.resolve() != PORTFOLIO_MODEL_PATH:
+                raise RuntimeError(
+                    "Production startup aborted: custom or original ROLE_MODEL_PATH overrides are prohibited; "
+                    "only the synthetic portfolio model may be used."
+                )
+        if variant_req not in ("auto", "portfolio"):
+            raise RuntimeError(
+                f"Production startup aborted: ROLE_MODEL_VARIANT='{variant_req}' is prohibited in production; "
+                "only the synthetic portfolio model is permitted."
+            )
+        if not PORTFOLIO_MODEL_PATH.is_file():
+            raise RuntimeError(
+                f"Production startup aborted: synthetic portfolio model missing at models/{PORTFOLIO_MODEL_PATH.name}. "
+                "Fallback to the original model is disabled."
+            )
+        return PORTFOLIO_MODEL_PATH, "portfolio_synthetic"
+
+    if custom_path_env:
+        custom_path = Path(custom_path_env)
+        if not custom_path.is_absolute():
+            custom_path = PROJECT_ROOT / custom_path
+        resolved_custom = custom_path.resolve()
+        if resolved_custom.suffix.lower() != ".joblib" or not resolved_custom.is_file():
+            raise RuntimeError(f"Configured ROLE_MODEL_PATH is invalid or missing: {custom_path_env}")
+        if resolved_custom == PORTFOLIO_MODEL_PATH:
+            return resolved_custom, "portfolio_synthetic"
+        if resolved_custom == ORIGINAL_MODEL_PATH:
+            return resolved_custom, "original"
+        return resolved_custom, "custom_local"
+
+    if variant_req == "original":
+        if not ORIGINAL_MODEL_PATH.is_file():
+            raise RuntimeError(f"Original model not found at models/{ORIGINAL_MODEL_PATH.name}.")
+        return ORIGINAL_MODEL_PATH, "original"
+
+    if variant_req == "portfolio":
+        if not PORTFOLIO_MODEL_PATH.is_file():
+            raise RuntimeError(f"Synthetic portfolio model not found at models/{PORTFOLIO_MODEL_PATH.name}.")
+        return PORTFOLIO_MODEL_PATH, "portfolio_synthetic"
+
+    if variant_req != "auto":
+        raise RuntimeError(f"Invalid ROLE_MODEL_VARIANT='{variant_req}'. Must be 'auto', 'original', or 'portfolio'.")
+
+    if ORIGINAL_MODEL_PATH.is_file():
+        return ORIGINAL_MODEL_PATH, "original"
+    if PORTFOLIO_MODEL_PATH.is_file():
+        return PORTFOLIO_MODEL_PATH, "portfolio_synthetic"
+    raise RuntimeError("No role classifier model artifact found in models/.")
+
+
+MODEL_PATH, MODEL_VARIANT = resolve_role_model_spec()
 role_model = joblib.load(MODEL_PATH)
 
 # Comprehensive catalog of canonical technical, data, cloud, devops, and software skills
